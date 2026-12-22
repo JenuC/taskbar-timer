@@ -1,22 +1,33 @@
 # Lidtime build: what Claude did
 
-Built by Claude Opus 5.5 (main agent, no subagents) on 2026-12-22, from `HANDOFF.md` and `mockup.png`. The app is in `lidtime/`; run and build commands are in `lidtime/README.md`.
+Built on 2026-12-22 from `HANDOFF.md` and `mockup.png`. The app is in `lidtime/`; run and build commands are in `lidtime/README.md`.
+
+## Agents
+
+| Agent | Model | Worked on |
+|---|---|---|
+| Main agent (the Claude Code session itself) | Claude Opus 5.5 (`claude-opus-5-5`) | Everything: milestones 0 to 4 and this summary |
+
+No subagents or teams were used, so no other agent touched the code.
 
 ## Commits
 
-| Commit | Milestone |
-|---|---|
-| `962ae07` | 0: handoff, mockup, fonts and event probe |
-| `434f6c1` | 1: timer, session and storage logic with tests |
-| `256e3ce` | 2: theme and all UI views with demo scenes |
-| `11b1fdd` | 3: tick, clicks, alerts, Windows events and saved state |
-| `b9d2323` | 4: tray menu, start with Windows, packaged exe |
+| Commit | Milestone | Agent |
+|---|---|---|
+| `962ae07` | 0: handoff, mockup, fonts and event probe | Main agent (Claude Opus 5.5) |
+| `434f6c1` | 1: timer, session and storage logic with tests | Main agent (Claude Opus 5.5) |
+| `256e3ce` | 2: theme and all UI views with demo scenes | Main agent (Claude Opus 5.5) |
+| `11b1fdd` | 3: tick, clicks, alerts, Windows events and saved state | Main agent (Claude Opus 5.5) |
+| `b9d2323` | 4: tray menu, start with Windows, packaged exe | Main agent (Claude Opus 5.5) |
+| `d6d9174` | This summary | Main agent (Claude Opus 5.5) |
 
 Each commit message ends with a `Model:` line naming the model and agent that did the work.
 
 ## Steps
 
 ### Milestone 0: check the laptop
+
+Agent: main agent (Claude Opus 5.5)
 
 1. Read `HANDOFF.md` and `mockup.png`, and pulled the exact CSS values from `mockup.html`.
 2. Ran `powercfg /a`. The laptop uses Modern Standby (S0 low-power idle) and has hibernate; S3 sleep is not available.
@@ -31,6 +42,8 @@ Each commit message ends with a `Model:` line naming the model and agent that di
 
 ### Milestone 1: logic
 
+Agent: main agent (Claude Opus 5.5)
+
 1. `timers.py`: the timer model stores timestamps, never a running count. It covers start, pause, reset, dismiss, Add 5 min and Restart. A countdown's end is recorded at its calculated moment, not when the tick notices it. Also covers lock/unlock auto-pause, skipping sleep gaps, the rounding rules (count-up rounds down, countdown rounds up) and the time formats.
 2. `session.py`: the "opened" and "back on" rules. A wake is only a candidate until an unlock or input within 5 minutes confirms it, and the day starts at 4:00 AM. `apply_log` fills in what happened while the app was closed.
 3. **Change from the handoff:** because Modern Standby wakes are logged but unlocks are not, a wake newer than the last logged sign-in makes the app's own start count as the unlock. Without this, "back on" would date from the last full restart.
@@ -38,6 +51,8 @@ Each commit message ends with a `Model:` line naming the model and agent that di
 5. 31 tests, all passing.
 
 ### Milestone 2: look
+
+Agent: main agent (Claude Opus 5.5)
 
 1. `theme.py` holds every color, size, font and duration. Fonts load from the bundled files with tabular figures turned on, so digits don't jitter.
 2. Views drawn by hand with QPainter:
@@ -53,6 +68,8 @@ Each commit message ends with a `Model:` line naming the model and agent that di
 4. Wrote `tools/compare.py`, which puts each 2x screenshot beside the matching part of `mockup.png`. Compared every scene and fixed the differences: the settings label column was 8 px too narrow, and the unit labels and lock text had the wrong spacing and size. Moved the last stray sizes into `theme.py`.
 
 ### Milestone 3: connect
+
+Agent: main agent (Claude Opus 5.5)
 
 1. `winapi.py`:
    - a hidden event window for lid and lock/unlock messages, separate from the visible window so changing its flags can't drop the registrations
@@ -72,6 +89,8 @@ Each commit message ends with a `Model:` line naming the model and agent that di
 
 ### Milestone 4: package
 
+Agent: main agent (Claude Opus 5.5)
+
 1. `ui/tray.py`: a tray icon drawn from the four timer colors, with Show/Hide, Compact, Always on top, Opacity (100, 92, 84%), Sound, Start with Windows and Quit.
 2. Start with Windows is on by default in the packaged app. From source it stays off until ticked, and then launches `pythonw -m lidtime`.
 3. `packaging/build.py` writes a multi-size `.ico` and runs PyInstaller. The output is `lidtime/dist/Lidtime/Lidtime.exe`, a 114 MB folder.
@@ -79,6 +98,8 @@ Each commit message ends with a `Model:` line naming the model and agent that di
 5. Added `lidtime/README.md`.
 
 ## Still to check by hand
+
+Owner: the user, at the laptop.
 
 - The live lock, unlock, lid and idle test from milestone 0 (`lidtime/tools/probe_events.py`).
 - With Notepad focused and typing in progress, an alert opens and the typing continues in Notepad.
