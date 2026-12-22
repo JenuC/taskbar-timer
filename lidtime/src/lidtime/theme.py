@@ -136,8 +136,13 @@ NAME_MAX = 30
 
 HIT_SLOP = 4             # extra click area around small targets
 
-# Tray menu, tooltips
+# Tray menu, tooltips, app icon (icon values are fractions of its size)
 MENU_RADIUS = 8
+ICON_SIZES = [16, 20, 24, 32, 48, 64, 256]
+ICON_RADIUS = 0.22
+ICON_PAD = 0.17
+ICON_GAP = 0.08
+ICON_CELL_RADIUS = 0.25
 
 # Durations (ms unless noted)
 FADE_MS = 120

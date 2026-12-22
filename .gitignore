@@ -9,3 +9,5 @@ shots/
 .claude/settings.local.json
 pytest-cache-files-*/
 *.egg-info/
+lidtime/build/
+lidtime/dist/

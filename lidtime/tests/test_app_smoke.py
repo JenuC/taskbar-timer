@@ -34,6 +34,8 @@ def make_app(qapp, tmp_path, monkeypatch):
         a.sink.unregister()
         a.alert.hide()
         a.win.hide()
+        if a.tray:
+            a.tray.hide()
 
 
 def test_start_toggle_and_restore(make_app, tmp_path):

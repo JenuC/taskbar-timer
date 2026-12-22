@@ -72,6 +72,8 @@ class App(QObject):
         if self.session.back_on is None:
             self.session.handle("unlock", now)
         self.last_seen = now
+        from .ui.tray import Tray
+        self.tray = Tray(self)
         if getattr(sys, "frozen", False) and not self.ui["autostart_set"]:
             winapi.set_autostart(theme.APP_NAME, True)
             self.ui["autostart_set"] = True

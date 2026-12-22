@@ -174,7 +174,10 @@ RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
 
 def autostart_command() -> str:
-    return f'"{sys.executable}"'
+    if getattr(sys, "frozen", False):
+        return f'"{sys.executable}"'
+    pyw = sys.executable.replace("python.exe", "pythonw.exe")
+    return f'"{pyw}" -m lidtime'
 
 
 def get_autostart(name: str) -> bool:
