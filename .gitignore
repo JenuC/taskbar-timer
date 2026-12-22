@@ -7,3 +7,5 @@ dist/
 *.spec.bak
 shots/
 .claude/settings.local.json
+pytest-cache-files-*/
+*.egg-info/
