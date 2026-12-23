@@ -56,9 +56,9 @@ kernel32.GetTickCount.restype = w.DWORD
 
 LID_GUID = uuid.UUID("BA3E0F4D-B817-4094-A2D1-D56379E6A0F3")
 WM_POWERBROADCAST, PBT_POWERSETTINGCHANGE = 0x0218, 0x8013
-PBT_APMRESUMESUSPEND, PBT_APMRESUMEAUTOMATIC = 0x7, 0x12
+PBT_APMSUSPEND, PBT_APMRESUMESUSPEND, PBT_APMRESUMEAUTOMATIC = 0x4, 0x7, 0x12
 WM_WTSSESSION_CHANGE = 0x02B1
-WTS_EVENTS = {0x5: "logon", 0x7: "lock", 0x8: "unlock"}
+WTS_EVENTS = {0x5: "logon", 0x6: "logoff", 0x7: "lock", 0x8: "unlock"}
 FLASHW_ALL, FLASHW_TIMERNOFG = 0x3, 0xC
 SPI_GETCLIENTAREAANIMATION = 0x1042
 MB_ICONASTERISK = 0x40
@@ -83,8 +83,10 @@ class EventSink(QWidget):
                 s = POWERBROADCAST_SETTING.from_address(msg.lParam)
                 if uuid.UUID(bytes_le=bytes(s.PowerSetting.bytes)) == LID_GUID:
                     first, self._lid_seen = not self._lid_seen, True
-                    if not first and s.Data[0] == 1:  # the first message is the current state
-                        self.event.emit("lid_open", time.time())
+                    if not first:  # the first message is the current state
+                        self.event.emit("lid_open" if s.Data[0] == 1 else "lid_close", time.time())
+            elif msg.wParam == PBT_APMSUSPEND:
+                self.event.emit("sleep", time.time())
             elif msg.wParam in (PBT_APMRESUMESUSPEND, PBT_APMRESUMEAUTOMATIC):
                 self.event.emit("wake", time.time())
         elif msg.message == WM_WTSSESSION_CHANGE and msg.wParam in WTS_EVENTS:
@@ -133,6 +135,9 @@ def notify_sound() -> None:
 # System log
 LOG_SOURCES = {
     ("Microsoft-Windows-Kernel-Power", 507): "wake",
+    ("Microsoft-Windows-Kernel-Power", 506): "sleep",
+    ("Microsoft-Windows-Kernel-Power", 42): "sleep",
+    ("EventLog", 6006): "shutdown",
     ("Microsoft-Windows-Power-Troubleshooter", 1): "wake",
     ("Microsoft-Windows-Kernel-General", 12): "boot",
     ("Microsoft-Windows-Winlogon", 7001): "logon",
@@ -141,7 +146,7 @@ _EVENT_RE = re.compile(r"<Provider Name='([^']+)'.*?<EventID[^>]*>(\d+)</EventID
 
 
 def read_log(count: int = 40) -> list[tuple[str, float]]:
-    """Recent wake, boot and sign-in events from the System log, as (kind, epoch)."""
+    """Recent sleep, wake, boot, shutdown and sign-in events from the System log, as (kind, epoch)."""
     clauses = " or ".join(f"(Provider[@Name='{p}'] and EventID={i})" for p, i in LOG_SOURCES)
     try:
         out = subprocess.run(

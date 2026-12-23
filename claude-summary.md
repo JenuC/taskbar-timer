@@ -20,6 +20,7 @@ No subagents or teams were used, so no other agent touched the code.
 | `11b1fdd` | 3: tick, clicks, alerts, Windows events and saved state | Main agent (Claude Opus 5.5) |
 | `b9d2323` | 4: tray menu, start with Windows, packaged exe | Main agent (Claude Opus 5.5) |
 | `d6d9174` | This summary | Main agent (Claude Opus 5.5) |
+| (this commit) | History CSV of lid, power and sign-in events | Main agent (Claude Opus 5.5) |
 
 Each commit message ends with a `Model:` line naming the model and agent that did the work.
 
@@ -97,6 +98,16 @@ Agent: main agent (Claude Opus 5.5)
 4. Ran the packaged exe in demo mode; it draws correctly with the bundled fonts. Did not run the full packaged app, because its first run writes the Start with Windows registry entry.
 5. Added `lidtime/README.md`.
 
+### After milestone 4: history
+
+Agent: main agent (Claude Opus 5.5)
+
+1. `history.py`: an append-only CSV at `%LOCALAPPDATA%\Lidtime\history.csv` with `local_time`, `event`, `source` and `epoch`. Rows are held in memory while the file is locked, for example while it's open in Excel.
+2. `winapi.py` now also reports lid close, sleep and sign-out live. The log reader also returns sleep (Kernel-Power 506, 42) and shutdown (EventLog 6006).
+3. On startup, the app backfills System log events from while it was closed, skipping any within 2 minutes of an event already recorded. It also writes `app_start`, and writes `app_quit` on quit.
+4. Tray: **Keep history** (on by default) and **Open history**.
+5. Tests: three history tests and one smoke test. 42 pass. A backfill against the real log recorded 200 entries from Dec 3 to Dec 23.
+
 ## Still to check by hand
 
 Owner: the user, at the laptop.
@@ -107,3 +118,4 @@ Owner: the user, at the laptop.
 - A 25-minute countdown ends within 1 second of the wall clock after real sleep.
 - Sharp at 150% and 200% display scaling.
 - A first run of the packaged app, which turns on Start with Windows.
+- Closing and opening the lid, locking and unlocking: each adds a `live` row to history.csv.

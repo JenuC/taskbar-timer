@@ -17,3 +17,13 @@ Compare 2x shots with the mockup: render with `QT_SCALE_FACTOR=2` into `..\shots
 `tools\probe_events.py LOG` prints live lid, lock and unlock events (milestone 0 check).
 
 State lives in `%LOCALAPPDATA%\Lidtime\state.json`. The packaged app turns on Start with Windows on its first run; from source it stays off until you tick it in the tray menu.
+
+## History
+
+With **Keep history** ticked in the tray menu (the default), every lid open/close, sleep, wake, lock, unlock, sign-in and sign-out is appended to `%LOCALAPPDATA%\Lidtime\history.csv`, along with `app_start` and `app_quit`. **Open history** opens the file.
+
+Columns: `local_time` (`2026-12-23 08:12:04`, readable by Excel), `event`, `source`, `epoch` (Unix seconds, the exact moment).
+
+`source` is `live` for events the app saw while running. It is `log` for events read from the Windows System log at startup. That covers sleep, wake, boot, shutdown and sign-in while the app was closed: up to 200 entries back on the first run, and only new ones after that. A log entry within 2 minutes of a recorded event of the same kind counts as already recorded. Lid and lock events are only recorded live, because Windows doesn't log them. Under Modern Standby, the log also shows short background wakes (a `wake` followed by a `sleep` milliseconds later) that you never saw.
+
+If the file is open in Excel, new rows wait in memory and are written at the next save.

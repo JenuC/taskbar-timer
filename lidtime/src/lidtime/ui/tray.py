@@ -1,6 +1,8 @@
 """Tray icon and menu."""
 from __future__ import annotations
 
+import os
+
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QAction, QActionGroup, QColor, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import QMenu, QSystemTrayIcon
@@ -53,6 +55,9 @@ class Tray(QSystemTrayIcon):
         self.sound = self._check(m, "Sound", lambda on: app.set_ui("sound", on))
         self.autostart = self._check(m, "Start with Windows", self._set_autostart)
         m.addSeparator()
+        self.history = self._check(m, "Keep history", lambda on: app.set_ui("history", on))
+        m.addAction("Open history", self.open_history)
+        m.addSeparator()
         m.addAction("Quit", app.qapp.quit)
         m.aboutToShow.connect(self.sync)
         self.setContextMenu(m)
@@ -72,7 +77,7 @@ class Tray(QSystemTrayIcon):
     def sync(self):
         ui = self.app.ui
         for action, value in ((self.compact, ui["compact"]), (self.on_top, ui["on_top"]),
-                              (self.sound, ui["sound"]),
+                              (self.sound, ui["sound"]), (self.history, ui["history"]),
                               (self.autostart, winapi.get_autostart(theme.APP_NAME))):
             action.blockSignals(True)
             action.setChecked(value)
@@ -83,6 +88,9 @@ class Tray(QSystemTrayIcon):
 
     def _set_autostart(self, on: bool):
         winapi.set_autostart(theme.APP_NAME, on)
+
+    def open_history(self):
+        os.startfile(self.app.history.ensure())
 
     def toggle_window(self):
         w = self.app.win

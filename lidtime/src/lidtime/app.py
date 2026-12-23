@@ -9,6 +9,7 @@ from PySide6.QtCore import QObject, QPoint, Qt, QTimer
 from PySide6.QtGui import QGuiApplication
 
 from . import store, theme, timers as T, winapi
+from .history import History
 from .session import Session
 from .ui.alert import AlertWindow, Entry
 from .ui.paint import clock
@@ -16,7 +17,7 @@ from .ui.pulse import Pulse
 from .ui.window import MainWindow
 
 UI_DEFAULTS = {"pos": None, "compact": False, "on_top": True, "opacity": 1.0, "sound": False,
-               "autostart_set": False}
+               "autostart_set": False, "history": True}
 
 
 class App(QObject):
@@ -32,6 +33,7 @@ class App(QObject):
         self.locked = False
         self.pending = False   # a countdown ended while locked
         self.last_save = 0.0
+        self.history = History(self.path.with_name("history.csv"))
 
         self.pulse = Pulse(animate=winapi.animations_enabled(), parent=self)
         self.pulse.frame.connect(self.refresh)
@@ -68,7 +70,11 @@ class App(QObject):
                 T.skip_gap(t, self.last_seen, now)
         for t in self.timers:
             T.on_unlock(t, now)  # we start signed in, so auto-paused timers resume
-        self.session.apply_log(winapi.read_log(), now)
+        log = winapi.read_log(count=200)
+        self.session.apply_log(log, now)
+        if self.ui["history"]:
+            self.history.backfill(log)
+            self.history.add("app_start", now)
         if self.session.back_on is None:
             self.session.handle("unlock", now)
         self.last_seen = now
@@ -95,6 +101,8 @@ class App(QObject):
             self.win.move_content_to(QPoint(a.right() - theme.CARD_W - theme.CARD_PAD, a.top() + theme.CARD_PAD))
 
     def shutdown(self):
+        if self.ui["history"]:
+            self.history.add("app_quit", time.time())
         self.save()
         self.sink.unregister()
         if self.tray:
@@ -220,6 +228,8 @@ class App(QObject):
 
     # Windows events
     def on_event(self, kind: str, t: float):
+        if self.ui["history"]:
+            self.history.add(kind, t)
         if kind == "lock":
             self.locked = True
             for x in self.timers:
@@ -257,5 +267,6 @@ class App(QObject):
 
     def save(self):
         self.last_save = time.time()
+        self.history.flush()
         store.save(self.path, store.build(self.timers, self.session, self.last_seen or self.last_save, self.ui))
 

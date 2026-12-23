@@ -19,7 +19,7 @@ def qapp():
 
 @pytest.fixture
 def make_app(qapp, tmp_path, monkeypatch):
-    monkeypatch.setattr(winapi, "read_log", lambda: [])
+    monkeypatch.setattr(winapi, "read_log", lambda *a, **k: [])
     monkeypatch.setattr(winapi, "flash", lambda hwnd: None)
     apps = []
 
@@ -108,3 +108,12 @@ def test_parse_log():
     ev = winapi.parse_log(xml)
     assert [k for k, _ in ev] == ["logon", "wake"]
     assert ev[1][1] == pytest.approx(1797939217.135, abs=1)
+
+
+def test_history_records_events(make_app, tmp_path):
+    a = make_app()
+    a.on_event("lid_close", 1_000_000.0)
+    a.set_ui("history", False)
+    a.on_event("lock", 1_000_001.0)
+    events = [r["event"] for r in a.history.rows()]
+    assert events == ["app_start", "lid_close"]

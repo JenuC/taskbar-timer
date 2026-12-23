@@ -5,7 +5,7 @@ import datetime as dt
 from dataclasses import asdict, dataclass
 from typing import Literal
 
-Event = Literal["lid_open", "wake", "unlock", "logon", "input", "lock"]
+Event = Literal["lid_open", "lid_close", "sleep", "wake", "unlock", "logon", "logoff", "input", "lock"]
 CONFIRM_S = 5 * 60
 DAY_START_H = 4
 
