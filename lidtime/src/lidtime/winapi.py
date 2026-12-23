@@ -51,6 +51,10 @@ wtsapi.WTSRegisterSessionNotification.argtypes = [w.HWND, w.DWORD]
 wtsapi.WTSRegisterSessionNotification.restype = w.BOOL
 wtsapi.WTSUnRegisterSessionNotification.argtypes = [w.HWND]
 wtsapi.WTSUnRegisterSessionNotification.restype = w.BOOL
+user32.RegisterHotKey.argtypes = [w.HWND, ctypes.c_int, w.UINT, w.UINT]
+user32.RegisterHotKey.restype = w.BOOL
+user32.UnregisterHotKey.argtypes = [w.HWND, ctypes.c_int]
+user32.UnregisterHotKey.restype = w.BOOL
 kernel32.GetTickCount.argtypes = []
 kernel32.GetTickCount.restype = w.DWORD
 
@@ -62,11 +66,16 @@ WTS_EVENTS = {0x5: "logon", 0x6: "logoff", 0x7: "lock", 0x8: "unlock"}
 FLASHW_ALL, FLASHW_TIMERNOFG = 0x3, 0xC
 SPI_GETCLIENTAREAANIMATION = 0x1042
 MB_ICONASTERISK = 0x40
+WM_HOTKEY = 0x0312
+MOD_ALT, MOD_CONTROL, MOD_SHIFT, MOD_NOREPEAT = 0x1, 0x2, 0x4, 0x4000
+HOTKEY_MODS = ((MOD_CONTROL | MOD_ALT, "Ctrl+Alt"),                 # tried in order; the first free one wins
+               (MOD_CONTROL | MOD_ALT | MOD_SHIFT, "Ctrl+Alt+Shift"))
 
 
 class EventSink(QWidget):
     """Hidden window that owns the registrations, so flag changes on visible windows can't drop them."""
     event = Signal(str, float)
+    hotkey = Signal(int)   # timer index
 
     def __init__(self):
         super().__init__(None)
@@ -75,6 +84,21 @@ class EventSink(QWidget):
         g = GUID((ctypes.c_ubyte * 16)(*LID_GUID.bytes_le))
         self._lid = user32.RegisterPowerSettingNotification(self.hwnd, ctypes.byref(g), 0)
         self._wts = wtsapi.WTSRegisterSessionNotification(self.hwnd, 0)
+        self._hotkeys: list[int] = []
+
+    def register_hotkeys(self, count: int) -> list[str | None]:
+        """System-wide Ctrl+Alt+1..count, falling back per key if another app holds it.
+        Returns each key's label, or None where every choice was taken."""
+        labels = []
+        for i in range(count):
+            label = None
+            for mods, name in HOTKEY_MODS:
+                if user32.RegisterHotKey(self.hwnd, i + 1, mods | MOD_NOREPEAT, ord("1") + i):
+                    self._hotkeys.append(i + 1)
+                    label = f"{name}+{i + 1}"
+                    break
+            labels.append(label)
+        return labels
 
     def nativeEvent(self, event_type, message):
         msg = w.MSG.from_address(int(message))
@@ -89,11 +113,16 @@ class EventSink(QWidget):
                 self.event.emit("sleep", time.time())
             elif msg.wParam in (PBT_APMRESUMESUSPEND, PBT_APMRESUMEAUTOMATIC):
                 self.event.emit("wake", time.time())
+        elif msg.message == WM_HOTKEY and msg.wParam in self._hotkeys:
+            self.hotkey.emit(msg.wParam - 1)
         elif msg.message == WM_WTSSESSION_CHANGE and msg.wParam in WTS_EVENTS:
             self.event.emit(WTS_EVENTS[msg.wParam], time.time())
         return False, 0
 
     def unregister(self):
+        for hid in self._hotkeys:
+            user32.UnregisterHotKey(self.hwnd, hid)
+        self._hotkeys = []
         if self._lid:
             user32.UnregisterPowerSettingNotification(self._lid)
             self._lid = None

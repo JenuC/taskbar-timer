@@ -20,7 +20,8 @@ No subagents or teams were used, so no other agent touched the code.
 | `11b1fdd` | 3: tick, clicks, alerts, Windows events and saved state | Main agent (Claude Opus 5.5) |
 | `b9d2323` | 4: tray menu, start with Windows, packaged exe | Main agent (Claude Opus 5.5) |
 | `d6d9174` | This summary | Main agent (Claude Opus 5.5) |
-| (this commit) | History CSV of lid, power and sign-in events | Main agent (Claude Opus 5.5) |
+| `23f1007` | History CSV of lid, power and sign-in events | Main agent (Claude Opus 5.5) |
+| (this commit) | Ctrl+Alt+1–4 shortcuts for the timers | Main agent (Claude Opus 5.5) |
 
 Each commit message ends with a `Model:` line naming the model and agent that did the work.
 
@@ -107,6 +108,15 @@ Agent: main agent (Claude Opus 5.5)
 3. On startup, the app backfills System log events from while it was closed, skipping any within 2 minutes of an event already recorded. It also writes `app_start`, and writes `app_quit` on quit.
 4. Tray: **Keep history** (on by default) and **Open history**.
 5. Tests: three history tests and one smoke test. 42 pass. A backfill against the real log recorded 200 entries from Dec 3 to Dec 23.
+
+### After milestone 4: shortcuts
+
+Agent: main agent (Claude Opus 5.5)
+
+1. `winapi.py`: the hidden event window registers system-wide shortcuts (`RegisterHotKey`): Ctrl+Alt+1–4, falling back to Ctrl+Alt+Shift+number for any key another app holds. Each one toggles its timer, the same as a click.
+2. Tray: a **Shortcuts** submenu lists each timer's key and name.
+3. Checked that all eight combinations were free on this laptop (US layout, so Ctrl+Alt+number types no characters). Avoided plain Alt+number, which many apps use.
+4. A new smoke test, plus a real Ctrl+Alt+3 keypress sent through Windows, which started the third timer. 43 tests pass.
 
 ## Still to check by hand
 

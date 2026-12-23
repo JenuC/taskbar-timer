@@ -41,6 +41,8 @@ class App(QObject):
         self.alert = AlertWindow(self.pulse)
         self.sink = winapi.EventSink()
         self.sink.event.connect(self.on_event)
+        self.sink.hotkey.connect(self.toggle)
+        self.hotkeys: list[str | None] = []
         self.tick_timer = QTimer(self, singleShot=True, timerType=Qt.TimerType.PreciseTimer)
         self.tick_timer.timeout.connect(self.tick)
         self.pos_timer = QTimer(self, singleShot=True, interval=500, timeout=self._remember_pos)
@@ -78,6 +80,7 @@ class App(QObject):
         if self.session.back_on is None:
             self.session.handle("unlock", now)
         self.last_seen = now
+        self.hotkeys = self.sink.register_hotkeys(len(self.timers))
         from .ui.tray import Tray
         self.tray = Tray(self)
         if getattr(sys, "frozen", False) and not self.ui["autostart_set"]:

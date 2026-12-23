@@ -117,3 +117,12 @@ def test_history_records_events(make_app, tmp_path):
     a.on_event("lock", 1_000_001.0)
     events = [r["event"] for r in a.history.rows()]
     assert events == ["app_start", "lid_close"]
+
+
+def test_hotkey_toggles_its_timer(make_app):
+    a = make_app()
+    assert len(a.hotkeys) == 4 and all(a.hotkeys)
+    a.sink.hotkey.emit(2)
+    assert [t.state for t in a.timers][2] == "running"
+    a.sink.hotkey.emit(2)
+    assert a.timers[2].state == "paused"

@@ -58,6 +58,9 @@ class Tray(QSystemTrayIcon):
         self.history = self._check(m, "Keep history", lambda on: app.set_ui("history", on))
         m.addAction("Open history", self.open_history)
         m.addSeparator()
+        self.keys = m.addMenu("Shortcuts")
+        self.keys.aboutToShow.connect(self._fill_keys)
+        m.addSeparator()
         m.addAction("Quit", app.qapp.quit)
         m.aboutToShow.connect(self.sync)
         self.setContextMenu(m)
@@ -88,6 +91,13 @@ class Tray(QSystemTrayIcon):
 
     def _set_autostart(self, on: bool):
         winapi.set_autostart(theme.APP_NAME, on)
+
+    def _fill_keys(self):
+        """One line per timer: its shortcut and current name, for reference."""
+        self.keys.clear()
+        for t, key in zip(self.app.timers, self.app.hotkeys):
+            a = self.keys.addAction(f"{key or 'taken by another app'}\tStart/stop {t.name}")
+            a.setEnabled(False)
 
     def open_history(self):
         os.startfile(self.app.history.ensure())

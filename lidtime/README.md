@@ -18,6 +18,10 @@ Compare 2x shots with the mockup: render with `QT_SCALE_FACTOR=2` into `..\shots
 
 State lives in `%LOCALAPPDATA%\Lidtime\state.json`. The packaged app turns on Start with Windows on its first run; from source it stays off until you tick it in the tray menu.
 
+## Shortcuts
+
+**Ctrl+Alt+1** to **Ctrl+Alt+4** start and stop the four timers, left to right, from any app, even while the widget is hidden. On an ended countdown, the key dismisses it, the same as a click. If another app already holds one of these, that timer falls back to Ctrl+Alt+Shift+number. The tray menu's **Shortcuts** submenu shows what each timer got.
+
 ## History
 
 With **Keep history** ticked in the tray menu (the default), every lid open/close, sleep, wake, lock, unlock, sign-in and sign-out is appended to `%LOCALAPPDATA%\Lidtime\history.csv`, along with `app_start` and `app_quit`. **Open history** opens the file.
